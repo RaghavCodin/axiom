@@ -143,6 +143,13 @@
           esc(row.review || "Unverified") +
           "</p>" +
           link(row.url, "Source evidence") +
+          link(
+            "https://www.google.com/maps/search/?api=1&query=" +
+              encodeURIComponent(
+                row.company + " " + (row.location || b.location),
+              ),
+            "Check Maps reviews",
+          ) +
           "</div>";
       }
       html +=

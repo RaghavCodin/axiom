@@ -1,15 +1,15 @@
 # Axiom
 
-Compare supplier quotes for a single item by delivered cost in INR. Open index.html in a browser or serve the directory with python -m http.server 8000.
+[Open Axiom](https://axiom-one-rust.vercel.app) to research industrial suppliers or compare quotes you already have.
 
-## Try the sample
+## Supplier research
 
-A bakery needs 240 kg of bread flour. At three days, Kaveri wins at ₹12,400. Change the deadline to five days and Atlas becomes eligible at ₹11,830. Use View calculation to inspect the decision.
+Enter one to three products, a location, intended use, quantity, unit and optional INR bounds. All items share the same constraints. Keep the browser tab open for up to five minutes. The browser coordinates four passes per item and stores the latest report locally. Use Finish now for completed passes or Print / PDF to export.
 
-## How it works
+The Vercel function uses public search feeds and Gemini-suggested leads. It attempts up to six starting URLs per pass and four pages per site per pass, subject to access, time and robots rules. Review searches cover up to three supplier names per item. Source snippets are distinguished from pages read. Missing, blocked and dynamic pages can leave gaps. Text matching checks excerpts against their source, but cannot guarantee that a price applies to the desired variant. Confirm terms in writing.
 
-Axiom rounds required quantities up to whole packs, applies pack minimums, adds freight once and sorts on-time offers by total cost, then speed. Enter tax-inclusive prices. The comparison assumes a single supplier and one delivery.
+Requests go to external search providers and Gemini. Keep confidential information out of search fields. Set GEMINI_API_KEY in Vercel, never in browser code. Optional TAVILY_API_KEY enables another search provider. Redeploy after environment changes. For local development use npm ci and vercel dev with Node 22 or newer.
 
-Paste a single quote such as “Kaveri Foods, 25 kg per pack, ₹1240 per pack, free delivery, 3 days, minimum 1 pack”. Extraction uses the browser LanguageModel API when an on-device model is available and a pattern matcher otherwise. Check fields before saving. Ranking uses integer paise and grams.
+## Compare quotes
 
-This prototype stores one request in browser local storage. Sample suppliers are fictional. No account, API key, external model service or ordering integration is required. The interface loads DM Sans from Google Fonts.
+This separate calculator ranks suppliers by deadline, delivered cost and speed. The sample bakery needs 240 kg of flour. At three days Kaveri wins at ₹12,400. Change the deadline to five days and Atlas wins at ₹11,830. Prices should include taxes. Pack rounding and minimums apply before adding freight once. Pasted quotes use a browser language model when available or a pattern matcher. Review all fields before saving.
