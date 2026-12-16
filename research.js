@@ -45,18 +45,21 @@
     );
   }
   function budget(row, b) {
-    if (!b.min && !b.max) return "";
+    if (!row.price) return "";
+    const normalizeUnit = (value) =>
+      value
+        .toLowerCase()
+        .trim()
+        .replace(/^(per\s+|\/\s*)/, "")
+        .replace(/\s+/g, "")
+        .replace(/kilograms?$/, "kg")
+        .replace(/^(pieces?|pcs?)$/, "piece");
     const amount = row.price
       .replaceAll(",", "")
       .match(/^(?:₹|INR|Rs\.?)\s*(\d+(?:\.\d+)?)$/i);
-    if (
-      !amount ||
-      row.unit
-        .toLowerCase()
-        .replace(/^(per\s+|\/\s*)/, "")
-        .trim() !== b.unit.toLowerCase()
-    )
+    if (!amount || normalizeUnit(row.unit) !== normalizeUnit(b.unit))
       return "Check price basis";
+    if (!b.min && !b.max) return "Unit matches";
     if ((b.min && +amount[1] < +b.min) || (b.max && +amount[1] > +b.max))
       return "Outside range";
     return "Within range";
@@ -162,9 +165,10 @@
       if (!rows.length)
         html +=
           "<p>No supplier details confirmed yet. Check the source log for potential leads.</p>";
-      if (!rows.some((r) => local(r) && r.price))
+      const comparable = (r) => r.price && budget(r, b) !== "Check price basis";
+      if (!rows.some((r) => local(r) && comparable(r)))
         html +=
-          "<p>No local price confirmed. " +
+          "<p>No local price confirmed for this unit. " +
           link(
             "https://www.google.com/maps/search/?api=1&query=" +
               encodeURIComponent(result.item + " suppliers " + b.location),
@@ -175,7 +179,12 @@
         const options = [
           ["all", "All", rows],
           ["near", "Local", rows.filter(local)],
-          ["priced", "With prices", rows.filter((r) => r.price)],
+          ["priced", "Matching unit", rows.filter(comparable)],
+          [
+            "check",
+            "Check unit",
+            rows.filter((r) => r.price && !comparable(r)),
+          ],
           ["contact", "With contacts", rows.filter((r) => r.contact)],
         ];
         html +=
@@ -202,7 +211,7 @@
         const tags = [
           "all",
           local(row) ? "near" : "",
-          row.price ? "priced" : "",
+          comparable(row) ? "priced" : row.price ? "check" : "",
           row.contact ? "contact" : "",
         ].join(" ");
         html +=

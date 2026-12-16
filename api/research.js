@@ -243,7 +243,7 @@ async function explore(start, terms, until, canonical = false) {
   } catch {}
   return pages;
 }
-async function gemini(prompt) {
+async function gemini(prompt, timeout = 19000) {
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
     {
@@ -260,7 +260,7 @@ async function gemini(prompt) {
           maxOutputTokens: 5000,
         },
       }),
-      signal: AbortSignal.timeout(14500),
+      signal: AbortSignal.timeout(timeout),
     },
   );
   if (!response.ok) throw Error("Gemini HTTP " + response.status);
@@ -432,7 +432,14 @@ module.exports = async function handler(req, res) {
                   companies.join(", "),
               ][round],
             }),
-        ).catch(() => null)
+        ).catch((error) => {
+          warnings.push(
+            error.message.startsWith("Gemini HTTP")
+              ? error.message
+              : "Supplier discovery incomplete for one pass.",
+          );
+          return null;
+        })
       : null,
   ]);
   const matches = (t) =>
@@ -475,7 +482,7 @@ module.exports = async function handler(req, res) {
   }
   const targets = [...seeds.values()].slice(0, round === 3 ? 6 : 16);
   const visited = (
-    await Promise.all(targets.map((u) => explore(u, terms, now + 29000)))
+    await Promise.all(targets.map((u) => explore(u, terms, now + 30000)))
   ).flat();
   const sources = [
     ...new Map(
