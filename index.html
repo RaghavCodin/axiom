@@ -48,41 +48,95 @@
             maxlength="90"
             placeholder="Chennai, Tamil Nadu"
         /></label>
-        <label class="span"
+        <label class="wide"
           >What will you use them for?<input
             name="use"
             required
             maxlength="120"
             placeholder="Food processing line, corrosion-resistant fittings"
         /></label>
-        <label
-          >Quantity per item<input
-            name="quantity"
-            type="number"
-            min="0.001"
-            step="0.001"
-            required
-            value="1"
-        /></label>
-        <label
-          >Unit<input name="unit" maxlength="24" required value="piece"
-        /></label>
-        <label
-          >Min ₹ per unit<input
-            name="min"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Optional"
-        /></label>
-        <label
-          >Max ₹ per unit<input
-            name="max"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Optional"
-        /></label>
+        <div class="wide measures">
+          <label
+            >Quantity per item<input
+              name="quantity"
+              type="number"
+              min="0.001"
+              step="0.001"
+              required
+              value="1"
+          /></label>
+
+          <label
+            >Buy by<select id="measure">
+              <optgroup label="Individual or bulk">
+                <option value="piece">Piece</option>
+                <option value="kg">Kilogram (kg)</option>
+                <option value="g">Gram (g)</option>
+                <option value="tonne">Tonne (1,000 kg)</option>
+                <option value="L">Litre (L)</option>
+                <option value="m">Metre (m)</option>
+                <option value="m²">Square metre (m²)</option>
+              </optgroup>
+              <optgroup label="Packaged goods">
+                <option value="bag">Bag</option>
+                <option value="box">Box</option>
+                <option value="drum">Drum</option>
+                <option value="roll">Roll</option>
+                <option value="pack">Pack</option>
+                <option value="carton">Carton</option>
+              </optgroup>
+              <option value="other">Other unit</option>
+            </select></label
+          >
+          <label id="sizeField" hidden
+            ><span id="sizeLabel">Size per bag</span
+            ><input
+              id="packSize"
+              type="number"
+              step="0.001"
+              min="0.001"
+              placeholder="e.g. 50"
+          /></label>
+          <label id="weightField" hidden
+            >Size unit<select id="weight">
+              <option>kg</option>
+              <option>g</option>
+              <option>L</option>
+              <option>ml</option>
+              <option>m</option>
+              <option>m²</option>
+              <option>pieces</option>
+            </select></label
+          >
+          <label id="customField" hidden
+            >Custom unit<input
+              id="custom"
+              maxlength="24"
+              placeholder="e.g. pallet"
+          /></label>
+          <output aria-live="polite" id="quantitySummary"></output>
+        </div>
+        <input type="hidden" name="unit" value="piece" />
+        <div class="wide budgets">
+          <label
+            ><span id="minimum">Min ₹ per piece</span
+            ><input
+              name="min"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Optional"
+          /></label>
+          <label
+            ><span id="maximum">Max ₹ per piece</span
+            ><input
+              name="max"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Optional"
+          /></label>
+        </div>
         <div class="wide run">
           <p>Up to 5 minutes · Keep this tab open</p>
           <button class="primary" id="start">Deep search &nbsp; ↗</button

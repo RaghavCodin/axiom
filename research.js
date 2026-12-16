@@ -2,6 +2,66 @@
   const el = (selector) => document.querySelector(selector);
   const esc = escapeText;
   const brief = el("#brief");
+  function updateQuantity() {
+    const kind = el("#measure").value;
+    const packaged = ["bag", "box", "drum", "roll", "pack", "carton"].includes(
+      kind,
+    );
+    const quantity = brief.elements.quantity;
+    const size = el("#packSize");
+    const weight = el("#weight").value;
+    const custom = el("#custom");
+    const whole = packaged || kind === "piece";
+    quantity.step = quantity.min = whole ? "1" : "0.001";
+    size.required = packaged;
+    size.disabled = !packaged;
+    custom.required = kind === "other";
+    el("#sizeField").hidden = el("#weightField").hidden = !packaged;
+    el("#customField").hidden = kind !== "other";
+    el("#sizeLabel").textContent = "Size per " + kind;
+    const unit = packaged
+      ? [size.value, weight, kind].join(" ")
+      : kind === "other"
+        ? custom.value.trim()
+        : kind;
+    brief.elements.unit.value = unit;
+    const basis = packaged && !size.value ? kind : unit || "unit";
+    el("#minimum").textContent = "Min ₹ per " + basis;
+    el("#maximum").textContent = "Max ₹ per " + basis;
+    const count = Number(quantity.value);
+    const plural = count === 1 ? "" : kind === "box" ? "es" : "s";
+    let summary =
+      quantity.value +
+      " " +
+      unit +
+      (kind === "piece" || kind === "tonne" ? plural : "");
+    if (packaged) {
+      const total = Number(
+        (count * Number(size.value)).toFixed(6),
+      ).toLocaleString("en-IN", { maximumFractionDigits: 6 });
+      summary =
+        quantity.value +
+        " " +
+        kind +
+        plural +
+        " × " +
+        size.value +
+        " " +
+        weight +
+        " = " +
+        total +
+        " " +
+        weight;
+    }
+    el("#quantitySummary").textContent =
+      !quantity.value || !unit
+        ? "Enter your quantity and unit"
+        : packaged && !size.value
+          ? "Enter the size of one " + kind
+          : summary;
+  }
+  brief.addEventListener("input", updateQuantity);
+  updateQuantity();
   const report = el("#report");
   let active, last;
   function theme(dark) {
@@ -74,8 +134,8 @@
       " · " +
       esc(b.location) +
       " · " +
-      esc(b.quantity + " " + b.unit) +
-      " each</p><p>" +
+      esc(b.summary || b.quantity + " × " + b.unit) +
+      " per item</p><p>" +
       esc(b.use) +
       " · ₹" +
       esc(b.min || "0") +
@@ -277,9 +337,7 @@
         "</details><details><summary>Request a written quote</summary><p>" +
         esc(
           "Please quote " +
-            b.quantity +
-            " " +
-            b.unit +
+            (b.summary || b.quantity + " × " + b.unit) +
             " of " +
             result.item +
             " for " +
@@ -313,7 +371,9 @@
   brief.onsubmit = async (e) => {
     e.preventDefault();
     if (active) return;
+    updateQuantity();
     const b = Object.fromEntries(new FormData(brief));
+    b.summary = el("#quantitySummary").textContent;
     const items = [
       ...new Set(
         b.items
@@ -353,7 +413,7 @@
     const timeout = setTimeout(() => active.abort(), 300000);
     el("#start").hidden = true;
     el("#stop").hidden = false;
-    for (const field of brief.querySelectorAll("input,textarea"))
+    for (const field of brief.querySelectorAll("input,textarea,select"))
       field.disabled = true;
     report.innerHTML = "";
     let stage = "",
@@ -438,8 +498,9 @@
       active = null;
       el("#start").hidden = false;
       el("#stop").hidden = true;
-      for (const field of brief.querySelectorAll("input,textarea"))
+      for (const field of brief.querySelectorAll("input,textarea,select"))
         field.disabled = false;
+      updateQuantity();
       save();
     }
   };
