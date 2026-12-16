@@ -57,3 +57,36 @@ test("structured product offers respect stock status", () => {
   );
   assert.deepEqual(structuredProducts($), ["Bearing 6204 ₹235"]);
 });
+test("catalogue fallback requires a matching seller and preserves delivery restrictions", () => {
+  const { catalogueOffer } = require("../lib/evidence");
+  const page = {
+    kind: "Page",
+    url: "https://example.com/shop",
+    title: "Frozen Waffles – Example",
+    text: "Example | Frozen Waffles Classic 8 pieces ₹400 | Berry Mix ₹145",
+  };
+  const shipping = {
+    ...page,
+    url: "https://example.com/faq",
+    text: "Frozen waffles delivered only in Mumbai.",
+  };
+  const listing = catalogueOffer("frozen waffles", [page, shipping]);
+  assert.equal(listing.price, "₹400");
+  assert.equal(listing.shippingUrl, shipping.url);
+  assert.equal(
+    catalogueOffer("frozen waffles", [
+      { ...page, text: "Other retailer | Frozen Waffles ₹400" },
+    ]),
+    undefined,
+  );
+  assert.equal(
+    catalogueOffer("air compressors", [
+      { ...page, title: "Air compressor filters" },
+    ]),
+    undefined,
+  );
+  assert.equal(
+    matchProduct("frozen waffles", "Ready to Eat Waffles – Frozen Yogurt"),
+    false,
+  );
+});

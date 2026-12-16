@@ -1,4 +1,5 @@
 const {
+  catalogueOffer,
   tokens,
   matchProduct,
   structuredProducts,
@@ -736,6 +737,26 @@ module.exports = async function handler(req, res) {
       const live = pages
         .map((p) => sources[p.i])
         .filter((page) => page.kind === "Page");
+      const catalogue = catalogueOffer(item, live);
+      if (catalogue) {
+        const existing = offers.find(
+          (offer) =>
+            domain(new URL(offer.url)) === domain(new URL(catalogue.url)),
+        );
+        if (!existing) offers.push(catalogue);
+        else if (
+          !existing.price &&
+          catalogue.price &&
+          existing.company.toLowerCase() === catalogue.company.toLowerCase()
+        ) {
+          Object.assign(existing, {
+            price: catalogue.price,
+            unit: catalogue.unit,
+            url: catalogue.url,
+            proof: catalogue.proof,
+          });
+        }
+      }
       const choices = live
         .flatMap((page) =>
           productLines(page, item).map((line) => ({ page, line })),
