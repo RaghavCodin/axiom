@@ -1,3 +1,23 @@
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.filters button[aria-pressed="true"],
+.dark .filters button[aria-pressed="true"] {
+  background: #6041df;
+  color: white;
+}
+.filters button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media print {
+  .filters {
+    display: none;
+  }
+}
 :root {
   --paper: white;
   --border: #e1e1eb;

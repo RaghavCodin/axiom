@@ -99,6 +99,7 @@
           const previous = offers.get(key);
           const entry = previous || { ...row, links: new Set(), contact: "" };
           entry.links.add(row.url);
+          for (const url of row.links || []) entry.links.add(url);
           if (!entry.contact && /@|\d{4}|https:/i.test(row.contact))
             entry.contact = row.contact;
           if (!entry.location) entry.location = row.location;
@@ -109,9 +110,13 @@
       }
       const local = (s) =>
         b.location.toLowerCase().split(",")[0].trim() &&
-        s.location
-          .toLowerCase()
-          .includes(b.location.toLowerCase().split(",")[0].trim());
+        s.location.toLowerCase().includes(
+          b.location
+            .toLowerCase()
+            .split(",")[0]
+            .trim()
+            .replace(/\s+(tn|tamil nadu|india|ka|mh)$/, ""),
+        );
       const score = (s) =>
         (local(s) ? 4 : 0) +
         (budget(s, b) === "Within range"
@@ -166,9 +171,44 @@
             "Explore nearby dealers",
           ) +
           "</p>";
-      for (const row of rows) {
+      if (rows.length) {
+        const options = [
+          ["all", "All", rows],
+          ["near", "Local", rows.filter(local)],
+          ["priced", "With prices", rows.filter((r) => r.price)],
+          ["contact", "With contacts", rows.filter((r) => r.contact)],
+        ];
         html +=
-          '<div class="offer"><div><h3>' +
+          '<div class="filters">' +
+          options
+            .map(
+              ([id, label, matches]) =>
+                '<button data-filter="' +
+                id +
+                '" aria-pressed="' +
+                (id === "all") +
+                '" ' +
+                (!matches.length ? "disabled" : "") +
+                ">" +
+                label +
+                " · " +
+                companyCount(matches) +
+                "</button>",
+            )
+            .join("") +
+          "</div>";
+      }
+      for (const row of rows) {
+        const tags = [
+          "all",
+          local(row) ? "near" : "",
+          row.price ? "priced" : "",
+          row.contact ? "contact" : "",
+        ].join(" ");
+        html +=
+          '<div class="offer" data-tags="' +
+          tags +
+          '"><div><h3>' +
           esc(row.company) +
           "</h3><p>" +
           esc(row.location || "Location unconfirmed") +
@@ -248,6 +288,17 @@
     report.innerHTML = html;
     el("#print").onclick = () => window.print();
   }
+  report.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-filter]");
+    if (!button) return;
+    const section = button.closest(".result");
+    for (const option of section.querySelectorAll("[data-filter]"))
+      option.setAttribute("aria-pressed", String(button === option));
+    for (const offer of section.querySelectorAll(".offer"))
+      offer.hidden = !offer.dataset.tags
+        .split(" ")
+        .includes(button.dataset.filter);
+  });
   if (last) build(last);
   el("#stop").onclick = () => active?.abort();
   brief.onsubmit = async (e) => {
@@ -274,6 +325,12 @@
     ) {
       progress.textContent =
         "Check the price range and enter one to three items (120 characters each), a location, unit and intended use.";
+      return;
+    }
+    if (/^\d+(\.\d+)?$/.test(b.unit.trim())) {
+      progress.textContent =
+        "Add the unit after the number, for example 50 kg bag, 5 L drum or 100 m roll.";
+      brief.elements.unit.focus();
       return;
     }
     delete b.items;
@@ -337,7 +394,13 @@
             const response = await fetch("/api/research", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...b, item: result.item, round, company }),
+              body: JSON.stringify({
+                ...b,
+                item: result.item,
+                round,
+                company,
+                excluded: result.batches.flatMap((r) => r.domains || []),
+              }),
               signal: active.signal,
             });
             if (!response.ok)
