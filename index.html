@@ -3,20 +3,96 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Axiom — Quote comparison</title>
+    <title>Axiom — Supplier research</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="research.css" />
     <script defer src="app.js"></script>
+    <script defer src="research.js"></script>
   </head>
   <body>
     <header>
       <nav>
         <strong><i class="logo"></i>Axiom</strong
         ><span class="division">Procurement</span>
+        <button id="theme" aria-label="Toggle dark mode">☾</button>
         <button id="reset">Reset demo</button
         ><button class="primary" id="add">＋ Add quote</button>
       </nav>
     </header>
-    <main>
+    <div class="tabs">
+      <button id="finder">Find suppliers</button
+      ><button id="compare">Compare quotes</button>
+    </div>
+    <main id="research">
+      <section class="intro">
+        <small>Supplier research</small>
+        <h1>What are you sourcing?</h1>
+        <p>
+          Compare public listings, check delivery options and find suppliers to
+          contact.
+        </p>
+      </section>
+      <form id="brief">
+        <label class="span"
+          >Products · up to three, one per line<textarea
+            name="items"
+            maxlength="360"
+            required
+            placeholder="304 stainless steel pipe, 25 mm OD"
+          ></textarea>
+        </label>
+        <label
+          >Delivery location<input
+            name="location"
+            required
+            maxlength="90"
+            placeholder="Chennai, Tamil Nadu"
+        /></label>
+        <label class="span"
+          >What will you use them for?<input
+            name="use"
+            required
+            maxlength="120"
+            placeholder="Food processing line, corrosion-resistant fittings"
+        /></label>
+        <label
+          >Quantity per item<input
+            name="quantity"
+            type="number"
+            min="0.001"
+            step="0.001"
+            required
+            value="1"
+        /></label>
+        <label
+          >Unit<input name="unit" maxlength="24" required value="piece"
+        /></label>
+        <label
+          >Min ₹ per unit<input
+            name="min"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Optional"
+        /></label>
+        <label
+          >Max ₹ per unit<input
+            name="max"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Optional"
+        /></label>
+        <div class="wide run">
+          <p>Up to 5 minutes · Keep this tab open</p>
+          <button class="primary" id="start">Deep search &nbsp; ↗</button
+          ><button type="button" id="stop" hidden>Finish now</button>
+        </div>
+      </form>
+      <section id="progress" role="status"></section>
+      <article id="report"></article>
+    </main>
+    <main id="manual">
       <div class="heading">
         <div>
           <small id="mode">Sample request</small>

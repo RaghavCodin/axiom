@@ -1,0 +1,254 @@
+:root {
+  --paper: white;
+  --border: #e1e1eb;
+  --muted: #62647d;
+  --link: #6140d9;
+  --fill: #f5f5fb;
+}
+.dark {
+  color-scheme: dark;
+  --paper: #171923;
+  --border: #303343;
+  --muted: #b3b6cc;
+  --link: #b6a6ff;
+  --fill: #202331;
+}
+.dark body {
+  background: #0e1018;
+  color: #f3f4fc;
+}
+.dark :is(header, dialog, input, textarea, button:not(.primary), #list) {
+  background: var(--paper);
+  border-color: var(--border);
+}
+.dark :is(.row, header, .division) {
+  border-color: var(--border);
+}
+.dark :is(.division, footer, #why, #reset, #close, .row em, .labels) {
+  color: var(--muted);
+}
+.dark .labels,
+.dark input,
+.dark textarea {
+  background: var(--fill);
+}
+.dark .row .best {
+  color: #70dfbc;
+}
+.dark .row .late,
+.dark #remove {
+  color: #ff998f;
+}
+.dark .logo {
+  background: #a18aff;
+}
+.dark button:hover {
+  color: white;
+  background: #443a74;
+}
+.dark small {
+  color: #bdadff;
+}
+[hidden] {
+  display: none !important;
+}
+#theme {
+  margin-left: auto;
+  font-size: 19px;
+  padding: 6px 12px;
+}
+#reset {
+  margin-left: 0;
+}
+.tabs {
+  width: min(1120px, 92%);
+  margin: 22px auto 0;
+  border-bottom: 1px solid var(--border);
+}
+.tabs button,
+.dark .tabs button {
+  background: none;
+  color: var(--muted);
+  border: 0;
+  border-radius: 0;
+  padding: 12px 16px;
+}
+.tabs button.selected,
+.dark .tabs button.selected {
+  color: var(--link);
+  border-bottom: 2px solid;
+}
+#research {
+  padding: 30px 0 60px;
+}
+.intro {
+  background:
+    radial-gradient(ellipse at top right, #8151e6, transparent 65%),
+    linear-gradient(120deg, #171436, #3a206f);
+  border-radius: 20px 20px 0 0;
+  color: white;
+  padding: 36px;
+  position: relative;
+  overflow: hidden;
+}
+.intro:after {
+  content: "";
+  position: absolute;
+  right: -6%;
+  top: -90%;
+  height: 300%;
+  width: 47%;
+  background: repeating-radial-gradient(
+    ellipse at center,
+    transparent 0 6px,
+    #ddd3ff55 7px,
+    transparent 8px
+  );
+  transform: rotate(-29deg) scaleY(0.54);
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.intro small,
+.intro p {
+  color: #ded5fa;
+}
+.intro p {
+  margin-top: 10px;
+}
+#brief {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 23px;
+  padding: 32px 36px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 0 0 20px 20px;
+}
+#brief .span {
+  grid-column: span 2;
+}
+#brief textarea {
+  min-height: 62px;
+  margin-bottom: 0;
+  resize: vertical;
+}
+#brief input,
+#brief textarea {
+  padding: 13px;
+  border-color: var(--border);
+  background: var(--fill);
+}
+#brief label {
+  font-size: 14px;
+}
+.run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 22px;
+  color: var(--muted);
+}
+.run button {
+  padding: 13px 24px;
+}
+#progress {
+  margin: 22px 0;
+  color: var(--link);
+}
+#report p {
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.result {
+  margin: 20px 0;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 24px;
+}
+.result h2 {
+  margin: 10px 0 18px;
+}
+.offer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.offer h3 {
+  margin: 0;
+}
+.result details,
+.source {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.result a,
+.result summary {
+  color: var(--link);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  #brief {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px;
+  }
+  #brief label:nth-child(2),
+  #brief label:nth-child(4) {
+    grid-column: 1/-1;
+  }
+  .intro {
+    padding: 24px 20px;
+  }
+  .intro:after {
+    opacity: 0.35;
+  }
+  .run {
+    font-size: 12px;
+  }
+  .run button {
+    white-space: nowrap;
+    padding: 12px;
+  }
+  .offer {
+    display: block;
+  }
+  #theme {
+    padding: 4px 7px;
+  }
+}
+@media print {
+  header,
+  .tabs,
+  .intro,
+  #brief,
+  #progress,
+  #print,
+  #manual {
+    display: none !important;
+  }
+  .dark body,
+  .result {
+    background: white;
+    color: black;
+  }
+  #report p,
+  .result a,
+  .result summary,
+  .result small {
+    color: #222;
+  }
+  .offer {
+    break-inside: avoid;
+  }
+  .offer a:after {
+    content: " " attr(href);
+  }
+}
