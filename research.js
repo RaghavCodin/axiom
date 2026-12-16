@@ -89,8 +89,22 @@
         for (const source of batch.sources)
           if (!sources.has(source.url) || source.kind === "Page")
             sources.set(source.url, source);
-        for (const row of batch.offers)
-          offers.set([row.company, row.price, row.url].join("|"), row);
+        for (const row of batch.offers) {
+          const key = [
+            row.company.toLowerCase().trim(),
+            row.price,
+            row.unit,
+            row.moq,
+          ].join("|");
+          const previous = offers.get(key);
+          const entry = previous || { ...row, links: new Set(), contact: "" };
+          entry.links.add(row.url);
+          if (!entry.contact && /@|\d{4}|https:/i.test(row.contact))
+            entry.contact = row.contact;
+          if (!entry.location) entry.location = row.location;
+          if (!entry.review) entry.review = row.review;
+          offers.set(key, entry);
+        }
         batch.warnings.forEach((w) => warnings.add(w));
       }
       const local = (s) =>
@@ -106,7 +120,25 @@
             ? -4
             : 0) +
         (s.price ? 1 : 0);
-      const rows = [...offers.values()].sort((a, c) => score(c) - score(a));
+      const all = [...offers.values()];
+      const rows = all
+        .filter((row) => {
+          if (row.price) return true;
+          const priced = all.filter(
+            (other) =>
+              other.price &&
+              other.company.toLowerCase() === row.company.toLowerCase(),
+          );
+          for (const other of priced) {
+            other.contact ||= row.contact;
+            other.review ||= row.review;
+            for (const url of row.links) other.links.add(url);
+          }
+          return !priced.length;
+        })
+        .sort((a, c) => score(c) - score(a));
+      const companyCount = (list) =>
+        new Set(list.map((row) => row.company.toLowerCase())).size;
       const count = [...sources.values()].filter(
         (s) => s.kind === "Page",
       ).length;
@@ -116,13 +148,24 @@
         " pages read · " +
         (sources.size - count) +
         " excerpts · " +
-        rows.length +
-        " findings</small><h2>" +
+        companyCount(rows) +
+        (companyCount(rows) === 1 ? " supplier · " : " suppliers · ") +
+        companyCount(rows.filter((r) => r.price)) +
+        " with prices</small><h2>" +
         esc(result.item) +
         "</h2>";
       if (!rows.length)
         html +=
           "<p>No supplier details confirmed yet. Check the source log for potential leads.</p>";
+      if (!rows.some((r) => local(r) && r.price))
+        html +=
+          "<p>No local price confirmed. " +
+          link(
+            "https://www.google.com/maps/search/?api=1&query=" +
+              encodeURIComponent(result.item + " suppliers " + b.location),
+            "Explore nearby dealers",
+          ) +
+          "</p>";
       for (const row of rows) {
         html +=
           '<div class="offer"><div><h3>' +
@@ -132,17 +175,29 @@
           "</p></div><div><h3>" +
           esc(row.price ? row.price + " " + row.unit : "Request price") +
           "</h3><p>" +
-          esc(budget(row, b)) +
+          esc(row.price ? budget(row, b) : "Written quote needed") +
           '</p></div><p class="wide">' +
           esc(row.fit) +
           "</p><p>Business contact · " +
-          esc(row.contact || "See listing") +
+          (row.contact
+            ? esc(row.contact)
+            : link(
+                "https://www.google.com/search?q=" +
+                  encodeURIComponent(
+                    row.company + " " + b.location + " official sales contact",
+                  ),
+                "Find sales office",
+              )) +
           "</p><p>Minimum order · " +
           esc(row.moq || "Ask supplier") +
           "</p><p>Reviews · " +
           esc(row.review || "Unverified") +
           "</p>" +
-          link(row.url, "Source evidence") +
+          "<div>" +
+          [...row.links]
+            .map((url, i) => link(url, "Source " + (i + 1)))
+            .join(" · ") +
+          "</div>" +
           link(
             "https://www.google.com/maps/search/?api=1&query=" +
               encodeURIComponent(
