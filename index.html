@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Axiom — Quote comparison</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong><i class="logo"></i>Axiom</strong
+        ><span class="division">Procurement</span>
+        <button id="reset">Reset demo</button
+        ><button class="primary" id="add">＋ Add quote</button>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <small id="mode">Sample request</small>
+          <h1 id="title"></h1>
+        </div>
+        <button id="edit">Edit request <span>↗</span></button>
+      </div>
+      <section class="hero">
+        <canvas aria-hidden="true"></canvas>
+        <div class="summary" aria-live="polite"></div>
+      </section>
+      <div class="bar">
+        <h2>Supplier quotes <b id="count"></b></h2>
+        <button id="export">↓ &nbsp; Export CSV</button>
+      </div>
+      <div id="list"></div>
+      <footer>
+        All prices in INR · Saved in this browser
+        <button id="why">How ranking works ↗</button>
+      </footer>
+    </main>
+    <dialog>
+      <form id="form">
+        <div class="bar">
+          <h2 id="modalTitle"></h2>
+          <button type="button" id="close" aria-label="Close">×</button>
+        </div>
+        <div id="fields"></div>
+        <div class="actions">
+          <button type="button" id="remove">Remove quote</button
+          ><button class="primary" id="save">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
