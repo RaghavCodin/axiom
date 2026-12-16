@@ -729,7 +729,74 @@ module.exports = async function handler(req, res) {
     warnings.push("Gemini key pending. Showing search evidence only.");
   if (!sources.length && round !== 3)
     warnings.push("One search returned no readable evidence.");
+  // Exact catalogue references survive a model timeout without claiming a sale.
+  const prospects = [];
+  if (round !== 3)
+    for (const pages of groups.values()) {
+      const live = pages
+        .map((p) => sources[p.i])
+        .filter((page) => page.kind === "Page");
+      const choices = live
+        .flatMap((page) =>
+          productLines(page, item).map((line) => ({ page, line })),
+        )
+        .filter(
+          ({ page, line }) =>
+            line.length < 340 &&
+            (matchProduct(item, page.title) ||
+              /supplier|manufacturer|distribut|stockist|wholesal|trading|for sale|add to cart|suppl(y|ies|ying)/i.test(
+                line,
+              )) &&
+            !/directory|what is|news|wikipedia|report 20|market size|how to|blog/i.test(
+              page.title,
+            ),
+        )
+        .sort(
+          (a, b) =>
+            Number(matchProduct(item, b.page.title)) -
+              Number(matchProduct(item, a.page.title)) ||
+            a.line.length - b.line.length,
+        );
+      if (!choices.length) continue;
+      const { page, line } = choices[0];
+      // A company profile can establish a lead, but directory ads are not its price list.
+      const profile = page.title.match(
+        /^(.{3,85}) in (.{3,80}) - Company Profile$/i,
+      );
+      if (
+        profile &&
+        page.text.startsWith(profile[1] + " |") &&
+        /suppl(y|ies|ying)|trading|manufactur/i.test(line) &&
+        !offers.some(
+          (row) => row.company.toLowerCase() === profile[1].toLowerCase(),
+        )
+      ) {
+        offers.push({
+          company: profile[1],
+          location: profile[2],
+          kind: "Directory profile",
+          url: page.url,
+          price: "",
+          unit: "",
+          moq: "",
+          contact: "",
+          review: "",
+          proof: line.replace(/(?:₹|INR|Rs\.?)\s*[\d,.]+/gi, "[check price]"),
+          fit: "Confirm current availability, minimum order and delivery with this seller.",
+        });
+      }
+      prospects.push({
+        url: page.url,
+        host: domain(new URL(page.url)),
+        proof: line.replace(/(?:₹|INR|Rs\.?)\s*[\d,.]+/gi, "[check price]"),
+        contact: live.find((p) =>
+          /contact|enquir/i.test(new URL(p.url).pathname),
+        )?.url,
+      });
+    }
   res.json({
+    prospects,
+
     query: queries.join(" · "),
     unread: targets
       .filter(

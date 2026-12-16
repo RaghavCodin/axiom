@@ -74,7 +74,7 @@
   }
   try {
     theme((localStorage.getItem("axiom-theme") || "dark") === "dark");
-    last = JSON.parse(localStorage.getItem("axiom-report"));
+    last = JSON.parse(localStorage.getItem("axiom-report-v2"));
   } catch {
     theme(true);
   }
@@ -112,8 +112,9 @@
         .trim()
         .replace(/^(per\s+|\/\s*)/, "")
         .replace(/\s+/g, "")
-        .replace(/kilograms?$/, "kg")
-        .replace(/^(pieces?|pcs?)$/, "piece");
+        .replace(/kilograms?/g, "kg")
+        .replace(/^(\d+)?(?:pieces?|pcs?)(?:pack|box)?$/, "$1piece")
+        .replace(/^packof(\d+)$/, "$1piece");
     const amount = row.price
       .replaceAll(",", "")
       .match(/^(?:₹|INR|Rs\.?)\s*(\d+(?:\.\d+)?)$/i);
@@ -124,10 +125,84 @@
       return "Outside range";
     return "Within range";
   }
+  const filters = new Map();
+  let displayed = [];
+  let currentRun;
+  function exportReport() {
+    const columns = [
+      "Item",
+      "Supplier",
+      "Location",
+      "Listed price",
+      "Price unit",
+      "Comparison",
+      "Business contact",
+      "Minimum order",
+      "Shipping evidence",
+      "Product evidence",
+      "Source",
+      "Saved",
+    ];
+    const rows = displayed
+      .filter((_, index) => !el('[data-row="' + index + '"]').hidden)
+      .map(({ item, row, id }) => [
+        item,
+        row.company,
+        row.location,
+        row.price,
+        row.unit,
+        budget(row, currentRun.brief),
+        row.contact,
+        row.moq,
+        row.shipping,
+        row.proof,
+        row.url,
+        currentRun.saved?.includes(id) ? "Yes" : "",
+      ]);
+    const cell = (value) =>
+      '"' +
+      String(value || "")
+        .replace(/^\s*[=+@-]/, "'$&")
+        .replaceAll('"', '""') +
+      '"';
+    const csv = [columns, ...rows]
+      .map((row) => row.map(cell).join(","))
+      .join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
+    );
+    a.download = "Axiom-suppliers.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function updateFilter(section, filter) {
+    filters.set(section.dataset.item, filter);
+    for (const button of section.querySelectorAll("[data-filter]"))
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.filter === filter),
+      );
+    for (const card of section.querySelectorAll(".offer")) {
+      card.hidden =
+        filter === "saved"
+          ? card.querySelector("[data-save]").getAttribute("aria-pressed") !==
+            "true"
+          : !card.dataset.tags.split(" ").includes(filter);
+    }
+    const empty = section.querySelector(".emptySaved");
+    if (empty) empty.hidden = !!section.querySelector(".offer:not([hidden])");
+    el("#download").disabled = !report.querySelector(".offer:not([hidden])");
+  }
   function build(run) {
+    currentRun = run;
+    displayed = [];
+    const expanded = [...report.querySelectorAll("details[open]")].map(
+      (d) => d.querySelector("summary").textContent,
+    );
     const b = run.brief;
     let html =
-      '<div class="bar"><h2>Supplier report</h2><button id="print">Print / PDF</button></div><p>' +
+      '<div class="bar"><h2>Supplier report</h2><div class="exports"><button id="download">↓ CSV</button><button id="print">Print / PDF</button></div></div><p>' +
       esc(new Date(run.date).toLocaleString()) +
       " · " +
       esc(run.status) +
@@ -153,6 +228,7 @@
           if (!sources.has(source.url) || source.kind === "Page")
             sources.set(source.url, source);
         for (const row of batch.offers) {
+          if (row.reviewOnly) continue;
           const key = [
             row.company.toLowerCase().trim(),
             row.price,
@@ -171,6 +247,15 @@
         }
         batch.warnings.forEach((w) => warnings.add(w));
       }
+      for (const review of result.batches
+        .flatMap((batch) => batch.offers)
+        .filter((row) => row.reviewOnly)) {
+        for (const row of offers.values())
+          if (row.company.toLowerCase() === review.company.toLowerCase()) {
+            row.review = review.review;
+            row.reviewUrl = review.url;
+          }
+      }
       const local = (s) =>
         b.location.toLowerCase().split(",")[0].trim() &&
         s.location.toLowerCase().includes(
@@ -181,7 +266,10 @@
             .replace(/\s+(tn|tamil nadu|india|ka|mh)$/, ""),
         );
       const score = (s) =>
+        (s.shipping ? -3 : 0) +
         (local(s) ? 4 : 0) +
+        (s.kind === "Page" ? 3 : 0) +
+        (s.contact ? 1 : 0) +
         (budget(s, b) === "Within range"
           ? 3
           : budget(s, b) === "Outside range"
@@ -210,18 +298,25 @@
       const count = [...sources.values()].filter(
         (s) => s.kind === "Page",
       ).length;
+      const metrics = [
+        [count, "Pages read"],
+        [companyCount(rows), "Supplier leads"],
+        [companyCount(rows.filter(local)), "Local addresses"],
+        [companyCount(rows.filter((r) => r.price)), "Listed prices"],
+      ];
       html +=
-        '<section class="result"><small>' +
-        count +
-        " pages read · " +
-        (sources.size - count) +
-        " excerpts · " +
-        companyCount(rows) +
-        (companyCount(rows) === 1 ? " supplier · " : " suppliers · ") +
-        companyCount(rows.filter((r) => r.price)) +
-        " with prices</small><h2>" +
+        '<section class="result" data-item="' +
         esc(result.item) +
-        "</h2>";
+        '"><h2>' +
+        esc(result.item) +
+        '</h2><div class="stats">' +
+        metrics
+          .map(
+            ([value, label]) =>
+              "<div><strong>" + value + "</strong>" + label + "</div>",
+          )
+          .join("") +
+        "</div>";
       if (!rows.length)
         html +=
           "<p>No supplier details confirmed yet. Check the source log for potential leads.</p>";
@@ -265,7 +360,7 @@
                 "</button>",
             )
             .join("") +
-          "</div>";
+          '<button data-filter="saved">★ Shortlist</button></div><p class="emptySaved" hidden>Save suppliers using the star beside their name.</p>';
       }
       for (const row of rows) {
         const tags = [
@@ -274,47 +369,112 @@
           comparable(row) ? "priced" : row.price ? "check" : "",
           row.contact ? "contact" : "",
         ].join(" ");
+        const id = JSON.stringify([result.item, row.company.toLowerCase()]);
+        const index = displayed.push({ item: result.item, row, id }) - 1;
+        const saved = run.saved?.includes(id);
+        const source = new URL(row.url).hostname.replace(/^www\./, "");
+        const reviewSearch =
+          "https://www.google.com/maps/search/?api=1&query=" +
+          encodeURIComponent(row.company + " " + (row.location || b.location));
+        const contactSearch =
+          "https://www.google.com/search?q=" +
+          encodeURIComponent(
+            row.company + " " + b.location + " official sales contact",
+          );
         html +=
-          '<div class="offer" data-tags="' +
+          '<div class="offer" data-row="' +
+          index +
+          '" data-tags="' +
           tags +
-          '"><div><h3>' +
+          '">' +
+          '<div class="identity"><button data-save="' +
+          index +
+          '" aria-label="Shortlist ' +
+          esc(row.company) +
+          '" aria-pressed="' +
+          Boolean(saved) +
+          '">' +
+          (saved ? "★" : "☆") +
+          "</button>" +
+          "<div><h3>" +
           esc(row.company) +
           "</h3><p>" +
-          esc(row.location || "Location unconfirmed") +
-          "</p></div><div><h3>" +
-          esc(row.price ? row.price + " " + row.unit : "Request price") +
+          esc(row.location || "Address unconfirmed") +
+          "</p></div></div>" +
+          '<div class="quote"><h3>' +
+          esc(
+            row.price
+              ? row.price + (row.unit ? " · " + row.unit : "")
+              : "Request price",
+          ) +
           "</h3><p>" +
-          esc(row.price ? budget(row, b) : "Written quote needed") +
-          '</p></div><p class="wide">' +
+          esc(row.price ? budget(row, b) : "No supported listing price") +
+          "</p></div>" +
+          '<div class="wide proof"><span>' +
+          esc(
+            row.kind === "Page" ? "Product page" : row.kind || "Search excerpt",
+          ) +
+          "</span> " +
+          link(row.url, source) +
+          "<p>" +
+          esc(row.proof) +
+          "</p></div>" +
+          (row.shipping
+            ? '<div class="wide shipping">' +
+              link(row.shippingUrl, "Delivery limits") +
+              " · " +
+              esc(row.shipping) +
+              "</div>"
+            : "") +
+          '<p class="wide">' +
           esc(row.fit) +
-          "</p><p>Business contact · " +
+          "</p>" +
+          '<div class="facts wide"><div>Business contact<p>' +
           (row.contact
             ? esc(row.contact)
-            : link(
-                "https://www.google.com/search?q=" +
-                  encodeURIComponent(
-                    row.company + " " + b.location + " official sales contact",
-                  ),
-                "Find sales office",
-              )) +
-          "</p><p>Minimum order · " +
+            : link(contactSearch, "Find sales office")) +
+          "</p></div>" +
+          "<div>Minimum order<p>" +
           esc(row.moq || "Ask supplier") +
-          "</p><p>Reviews · " +
-          esc(row.review || "Unverified") +
-          "</p>" +
-          "<div>" +
+          "</p></div><div>Reviews<p>" +
+          (row.review
+            ? link(row.reviewUrl || row.url, row.review)
+            : link(reviewSearch, "Check on Maps")) +
+          "</p></div></div>" +
+          '<div class="wide tools"><button data-copy="' +
+          index +
+          '">Copy quote request</button>' +
           [...row.links]
-            .map((url, i) => link(url, "Source " + (i + 1)))
-            .join(" · ") +
-          "</div>" +
-          link(
-            "https://www.google.com/maps/search/?api=1&query=" +
-              encodeURIComponent(
-                row.company + " " + (row.location || b.location),
-              ),
-            "Check Maps reviews",
-          ) +
-          "</div>";
+            .filter((url) => url !== row.url)
+            .map((url, i) => link(url, "Reference " + (i + 1)))
+            .join(" ") +
+          "</div></div>";
+      }
+      const covered = new Set(
+        rows.map((row) => new URL(row.url).hostname.replace(/^www\./, "")),
+      );
+      const prospects = new Map();
+      for (const batch of result.batches)
+        for (const candidate of batch.prospects || []) {
+          if (!covered.has(candidate.host) && !prospects.has(candidate.host))
+            prospects.set(candidate.host, candidate);
+        }
+      if (prospects.size) {
+        html +=
+          '<details class="prospects" open><summary>More product pages to check · ' +
+          prospects.size +
+          '</summary><p>These pages mention the product. Confirm the seller and supply terms before comparing.</p><div class="prospectGrid">';
+        for (const lead of prospects.values()) {
+          html +=
+            "<div>" +
+            link(lead.url, lead.host) +
+            "<p>" +
+            esc(lead.proof) +
+            "</p>" +
+            (lead.contact ? link(lead.contact, "Contact page") : "") +
+            "</div>";
+        }
+        html += "</div></details>";
       }
       html +=
         "<details><summary>Sources and search terms (" +
@@ -354,17 +514,51 @@
       html += '<p class="warning">' + esc(message) + "</p>";
     report.innerHTML = html;
     el("#print").onclick = () => window.print();
+    el("#download").onclick = exportReport;
+    for (const section of report.querySelectorAll(".result"))
+      updateFilter(section, filters.get(section.dataset.item) || "all");
+    for (const details of report.querySelectorAll("details"))
+      details.open = expanded.includes(
+        details.querySelector("summary").textContent,
+      );
   }
-  report.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-filter]");
-    if (!button) return;
-    const section = button.closest(".result");
-    for (const option of section.querySelectorAll("[data-filter]"))
-      option.setAttribute("aria-pressed", String(button === option));
-    for (const offer of section.querySelectorAll(".offer"))
-      offer.hidden = !offer.dataset.tags
-        .split(" ")
-        .includes(button.dataset.filter);
+  report.addEventListener("click", async (event) => {
+    const button = event.target.closest("button");
+    const section = button?.closest(".result");
+    if (!section) return;
+    const controls = button.dataset;
+    if (controls.filter) updateFilter(section, controls.filter);
+    if (controls.save !== undefined) {
+      const id = displayed[controls.save].id;
+      const chosen = new Set(currentRun.saved || []);
+      if (chosen.has(id)) chosen.delete(id);
+      else chosen.add(id);
+      currentRun.saved = [...chosen];
+      for (const option of section.querySelectorAll("[data-save]")) {
+        const selected = chosen.has(displayed[option.dataset.save].id);
+        option.textContent = selected ? "★" : "☆";
+        option.setAttribute("aria-pressed", String(selected));
+      }
+      updateFilter(section, filters.get(section.dataset.item));
+      try {
+        localStorage.setItem("axiom-report-v2", JSON.stringify(currentRun));
+      } catch {
+        el("#progress").textContent = "Shortlist available in this tab only.";
+      }
+    }
+    if (controls.copy !== undefined) {
+      const draft = section.querySelector("details:last-child");
+      try {
+        await navigator.clipboard.writeText(
+          draft.querySelector("p").textContent,
+        );
+        button.textContent = "Copied";
+        setTimeout(() => (button.textContent = "Copy quote request"), 1800);
+      } catch {
+        draft.open = true;
+        draft.scrollIntoView({ block: "nearest" });
+      }
+    }
   });
   if (last) build(last);
   el("#stop").onclick = () => active?.abort();
@@ -402,6 +596,7 @@
       brief.elements.unit.focus();
       return;
     }
+    filters.clear();
     delete b.items;
     const run = {
       brief: b,
@@ -430,10 +625,12 @@
         "s elapsed";
     };
     const timer = setInterval(tick, 1000);
+    progress.classList.add("working");
+    progress.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const save = () => {
       build(run);
       try {
-        localStorage.setItem("axiom-report", JSON.stringify(run));
+        localStorage.setItem("axiom-report-v2", JSON.stringify(run));
       } catch {
         progress.textContent += " · Local save unavailable";
       }
@@ -491,6 +688,7 @@
     } finally {
       clearTimeout(timeout);
       clearInterval(timer);
+      progress.classList.remove("working");
       run.status =
         completed === items.length * 4 ? "Search finished" : "Partial report";
       stage = run.status;

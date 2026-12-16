@@ -309,3 +309,192 @@
     align-items: end;
   }
 }
+.exports,
+.identity,
+.tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.identity {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.identity h3,
+.quote h3 {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.identity button {
+  font-size: 21px;
+  padding: 4px 9px;
+  color: var(--link);
+}
+.quote {
+  text-align: right;
+}
+.offer {
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px 22px;
+  padding: 26px 0;
+}
+.offer p {
+  font-size: 14px;
+}
+.result h2 {
+  font-size: 29px;
+  letter-spacing: -1px;
+  text-transform: capitalize;
+}
+.stats,
+.facts,
+.prospectGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stats {
+  margin: 16px 0;
+}
+.stats div {
+  background: var(--fill);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  padding: 16px 18px;
+  border-radius: 13px;
+}
+.stats strong {
+  font-size: 31px;
+  color: var(--link);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.proof,
+.shipping,
+.prospectGrid > div {
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: var(--fill);
+  font-size: 14px;
+}
+.proof {
+  border-left: 3px solid var(--link);
+}
+.proof span {
+  font-weight: 700;
+  margin-right: 12px;
+}
+#report .proof p {
+  color: inherit;
+  margin: 6px 0 0;
+}
+.shipping {
+  border: 1px solid #bf873e;
+  color: inherit;
+}
+.shipping a {
+  font-weight: bold;
+}
+.facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 13px;
+  font-weight: 600;
+}
+#report .facts p {
+  font-weight: 400;
+  margin: 3px 0;
+}
+.prospectGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.prospectGrid > div {
+  overflow-wrap: anywhere;
+}
+.tools {
+  font-size: 13px;
+}
+.tools button {
+  margin-right: auto;
+}
+#progress.working {
+  background: var(--paper);
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+}
+.working:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #8861ff, transparent);
+  animation: scanning 2s ease-in-out infinite;
+}
+@keyframes scanning {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working:after {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .result {
+    padding: 16px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stats div {
+    padding: 11px;
+  }
+  .stats strong {
+    font-size: 25px;
+  }
+  .facts,
+  .prospectGrid {
+    grid-template-columns: 1fr;
+  }
+  .quote {
+    text-align: left;
+    margin: 12px 0;
+  }
+  .offer > div {
+    margin-bottom: 14px;
+  }
+  .exports {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  #report .bar {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .tools,
+  .exports,
+  .identity button,
+  .emptySaved {
+    display: none !important;
+  }
+  .stats div,
+  .proof,
+  .shipping,
+  .prospectGrid > div {
+    background: white;
+    color: black;
+  }
+}
